@@ -133,6 +133,23 @@ select { border: 1px solid var(--line); background: var(--panel); border-radius:
 .guide summary { cursor: pointer; color: var(--muted); margin-top: 14px; }
 .guide pre { background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 10px;
   overflow: auto; font: 12px/1.5 var(--f-mono); }
+/* tabs */
+.tabs { display: flex; gap: 4px; padding: 3px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; }
+.tabs button { border: none; background: none; padding: 6px 14px; border-radius: 7px; cursor: pointer; font-weight: 600; color: var(--muted); }
+.tabs button:hover { color: var(--ink); }
+.tabs button[aria-selected="true"] { background: var(--accent); color: var(--accent-ink); }
+.tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* mission checks */
+.checks { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 6px; }
+.checks li { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); min-width: 0; }
+.checks li.ok { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 12%, var(--panel)); }
+.checks .num { width: 22px; height: 22px; border-radius: 50%; background: #d19b00; color: #fff; font: 700 12px var(--f-display); display: grid; place-items: center; flex: none; }
+.checks li.ok .num { background: var(--ok); }
+.checks select { flex: 1 1 auto; min-width: 0; padding: 3px 4px; font-size: 13px; }
+.checks .st { font: 12px var(--f-mono); color: var(--muted); flex: none; font-variant-numeric: tabular-nums; }
+.checks li.ok .st { color: var(--ok); }
+
 footer { padding: 0 max(16px, env(safe-area-inset-right, 0px)) 24px max(16px, env(safe-area-inset-left, 0px)); color: var(--muted); font-size: 13px; max-width: 90ch; }
 @media (prefers-reduced-motion: reduce) { .dot { animation: none !important; } .blk { transition: none; } .blk.running { transform: none; } }
 </style>
@@ -140,6 +157,10 @@ footer { padding: 0 max(16px, env(safe-area-inset-right, 0px)) 24px max(16px, en
 <body>
 <header>
   <h1><span class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>FLL Emulator</h1>
+  <nav class="tabs" role="tablist" aria-label="What to practise">
+    <button role="tab" data-tab="camps" aria-selected="true">Learning camps</button>
+    <button role="tab" data-tab="bioglow" aria-selected="false">BIOGLOW 2026</button>
+  </nav>
   <span class="pill" id="runPill" data-run="0"><span class="dot"></span><span id="runText">No program running</span></span>
   <span class="spacer"></span>
   <button class="btn" id="soundBtn" aria-pressed="false">Sound off</button>
@@ -158,7 +179,10 @@ footer { padding: 0 max(16px, env(safe-area-inset-right, 0px)) 24px max(16px, en
     <input type="file" id="projIn" accept=".llsp3" hidden>
     <select id="exampleSel" aria-label="Load an example project">
       <option value="">Load an example…</option>
-      <optgroup label="Learning camps">
+      <optgroup label="BIOGLOW 2026" data-tab="bioglow">
+        <option value="bioglow">BIOGLOW: starter run</option>
+      </optgroup>
+      <optgroup label="Learning camps" data-tab="camps">
         <option value="camp1">Camp 1: Drive a square</option>
         <option value="camp2">Camp 2: Stop and grab</option>
         <option value="relay">Camp 2: Relay race</option>
@@ -166,7 +190,7 @@ footer { padding: 0 max(16px, env(safe-area-inset-right, 0px)) 24px max(16px, en
         <option value="camp3follow">Camp 3: Follow the line</option>
         <option value="camp3ideas">Camp 3: Line ideas</option>
       </optgroup>
-      <optgroup label="Sensor examples">
+      <optgroup label="Sensor examples" data-tab="camps">
         <option value="colors">Color sensor: stripes</option>
         <option value="distance">Distance sensor: avoid walls</option>
       </optgroup>
@@ -192,8 +216,13 @@ footer { padding: 0 max(16px, env(safe-area-inset-right, 0px)) 24px max(16px, en
       <div class="blocks" id="blocks"></div>
       <pre class="pysrc" id="pysrc" hidden></pre>
     </section>
+    <section class="card" id="checksCard" hidden>
+      <div class="toolbar"><h2>Mission checks</h2><span class="spacer"></span><span class="hint" id="checkSum"></span></div>
+      <p class="hint">Run your program: each numbered box on the mat turns green when the robot touches it. Pick which mission each box is; your choices are saved in this browser.</p>
+      <ol class="checks" id="checks"></ol>
+    </section>
     <section class="card guide" id="guideCard" hidden>
-      <div class="toolbar"><h2>Camp guide</h2></div>
+      <div class="toolbar"><h2 id="guideTitle">Camp guide</h2></div>
       <div id="guide"></div>
     </section>
   </div>
@@ -233,6 +262,6 @@ footer { padding: 0 max(16px, env(safe-area-inset-right, 0px)) 24px max(16px, en
 </footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script type="module" src="app.js?v=4"></script>
+<script type="module" src="app.js?v=5"></script>
 </body>
 </html>

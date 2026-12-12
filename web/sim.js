@@ -53,6 +53,32 @@ function smooth(points, rounds = 3) {
   return points;
 }
 
+// FIRST LEGO League Challenge 2026-27 BIOGLOW table at real size: 78 × 45 inches (198.1 × 114.3 cm).
+// The background is the official wireframe diagram. Its three thick black lines are real lines for the
+// color sensor. Each mission model gets a check spot (centre and size in cm, measured from the diagram);
+// the models themselves are only drawn, so the robot drives over them and the distance sensor can't see them.
+export const BIOGLOW_W = 78 * 2.54, BIOGLOW_H = 45 * 2.54;
+const BIOGLOW_SPOTS = [
+  [12.1, 102.2, 13, 13.2], [40.1, 108.6, 4.1, 7.9], [57.3, 106.1, 15.2, 12.8], [74.2, 105, 4, 4.6],
+  [152.3, 106.8, 15.5, 11.5], [186.8, 103.4, 14.7, 14.8], [8.6, 65.9, 12.8, 6.5], [63.1, 54.1, 6.8, 6.9],
+  [100.1, 65.1, 11, 18.5], [139.3, 59.5, 11, 11.1], [191.8, 75.8, 6.4, 6.5], [191.7, 54.7, 2.5, 6.1],
+  [104, 22.8, 10.1, 9.6], [114, 5.8, 6.5, 6.5], [126.7, 9.3, 8.8, 13.8],
+].map(([cx, cy, w, h], i) => {
+  w = Math.max(6, w + 2); h = Math.max(6, h + 2);   // 1 cm of slack around each model
+  return { n: i + 1, x: cx - w / 2, y: cy - h / 2, w, h };
+});
+function bioglowMat(name, start) {
+  return {
+    name, w: BIOGLOW_W, h: BIOGLOW_H, start, image: "bioglow-mat.png", fllGrid: true, spots: BIOGLOW_SPOTS,
+    hint: "Real-size BIOGLOW table (78 × 45 in). Numbered boxes are the mission models: drive into one and it turns green. Drag on an empty part of the mat to measure.",
+    shapes: [
+      { kind: "line", color: "black", width: 2.3, points: [[46.8, 81.8], [50.8, 89.2], [74.3, 89.2]] },
+      { kind: "line", color: "black", width: 2.3, points: [[133, 96.8], [141.9, 88], [165.8, 88]] },
+      { kind: "line", color: "black", width: 2.2, points: [[93.6, 41.9], [99.6, 31.1]] },
+    ],
+  };
+}
+
 export const MATS = {
   playground: {
     name: "Playground", w: 200, h: 120, start: { x: 25, y: 20, heading: 90 },
@@ -140,6 +166,8 @@ export const MATS = {
       { kind: "label", x: 100, y: 67, text: "gap" }, { kind: "label", x: 120, y: 74, text: "red line" },
     ],
   },
+  bioglow: bioglowMat("BIOGLOW 2026: start in red launch area", { x: 30, y: 20, heading: 0 }),
+  bioglowBlue: bioglowMat("BIOGLOW 2026: start in blue launch area", { x: 168, y: 20, heading: 180 }),
   colors: {
     name: "Color stripes", w: 200, h: 120, start: { x: 20, y: 60, heading: 0 },
     hint: "A row of colored stripes to drive across: good for 'if color is …' programs.",

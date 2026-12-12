@@ -36,6 +36,26 @@ Pick them from **Load an example… → Learning camps**.
 The lesson pages don't list ports or exact values, so these choices are this project's, matching the kids'
 own competition programs.
 
+## BIOGLOW 2026 practice table
+
+The **BIOGLOW 2026** tab (or https://nsobhan.github.io/FLL-Emulator/#bioglow) is a real-size copy of the
+2026-27 FIRST LEGO League Challenge table, **78 × 45 inches (198 × 114 cm)**, with the official wireframe
+diagram as the mat. Kids write their program in the SPIKE app, drop the `.llsp3` file in, and check it here
+before trying it on the real table.
+
+- Start in the red or the blue launch area (pick it in the mat menu).
+- Each of the 15 mission models has a numbered box. A box turns green when the robot touches it, and
+  **Mission checks** shows how close the robot got to every box. Kids pick which mission each box is; the
+  choice is saved in the browser.
+- Drag on an empty part of the mat to measure a distance (cm and inches) and a heading.
+- The readout shows the robot's position in cm and inches from the left and bottom walls, and its grid
+  square (A–J, 1–6, as on the wireframe sheet).
+- The three thick black lines are real lines for the color sensor. The mission models are only drawn:
+  the robot drives over them and the distance sensor doesn't see them.
+
+The wireframe picture (`web/bioglow-mat.png`) comes from *FIRST*'s BIOGLOW wireframe and path diagram,
+cropped to the field.
+
 ## Setup (macOS)
 
 ```bash
