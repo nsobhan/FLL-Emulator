@@ -1,5 +1,5 @@
-import { World, MATS, PORTS, COLOR_BY_ID, defaultConfig, now } from "./sim.js?v=5";
-import { BlockRunner, Project, readProject, COLOR_NAMES, ProjectError } from "./blocks.js?v=5";
+import { World, MATS, PORTS, COLOR_BY_ID, defaultConfig, now } from "./sim.js?v=6";
+import { BlockRunner, Project, readProject, COLOR_NAMES, ProjectError } from "./blocks.js?v=6";
 
 const $ = s => document.querySelector(s);
 const COLORS = { black: "#1d1f21", red: "#e0312b", green: "#1aa64a", blue: "#1f6fe0", yellow: "#ffd21a", magenta: "#d03ca8",
@@ -342,12 +342,14 @@ const BIOGLOW_GUIDE = `
 Every centimetre here is a centimetre on the real table, so a program that reaches a mission here should get close on the real table too.</p>
 <h4>How to practise a mission</h4>
 <ol>
-  <li><b>Pick a mission.</b> Each mission model has a numbered box. In <b>Mission checks</b>, choose which mission each box is.</li>
+  <li><b>Pick a mission.</b> The <b>Missions</b> list shows every mission's goal and points. Click one to light up its box on the mat.
+    Missions 13–15 go on the three docks (mine, farm, city): your team chooses which model goes on which dock.</li>
   <li><b>Measure the path.</b> Drag on an empty part of the mat to draw a ruler. It shows the distance in cm and inches and the heading
     (0° = right, 90° = up, 180° = left). Use those numbers in your <i>move</i> and <i>turn</i> blocks.</li>
   <li><b>Write the program</b> in the SPIKE app, save it (File, then Save to your device), and drop the <b>.llsp3</b> file here.</li>
-  <li><b>Run it.</b> A box turns green with a ✓ when the robot touches it. Mission checks shows each mission's closest distance,
-    so you can see how far off you were and fix the numbers.</li>
+  <li><b>Run it.</b> A box turns green with a ✓ when the robot touches it, and the Missions list shows how close the robot got to
+    each mission, so you can see how far off you were and fix the numbers. The two <b>10</b> boxes turn red if the robot touches them.
+    A real match lasts 2 minutes 30 seconds: the run timer shows how long yours took.</li>
   <li><b>Check on the real table.</b> When it works here, try it on the real table and compare. The readout under the mat shows the robot's
     x and y in cm and inches, measured from the left wall and the bottom wall, so you can check the spot with a tape measure.</li>
 </ol>
@@ -365,13 +367,53 @@ Every centimetre here is a centimetre on the real table, so a program that reach
   <li>The simulated robot is about 18 × 13 cm. If yours is bigger, aim to stop a little earlier.</li>
 </ul>`;
 
-const MISSIONS = ["M01 Drone Survey", "M02 Exploding Seeds", "M03 Flip the Rock", "M04 Lucky Leaves", "M05 Reaching Roots",
-  "M06 Leafcutter Frenzy", "M07 Humongous Fungus", "M08 Tangled", "M09 Research Platform", "M10 Fragile Microhabitats",
-  "M11 Window to the Past", "M12 Forest Elder", "M13", "M14", "M15"];
+// The 15 BIOGLOW missions: the goal in kid-friendly words and the official points
+// (Robot Game Rulebook 2026-27, pages 8-12). boxes: which check boxes on the mat belong to the mission.
+const MISSIONS = [
+  { id: "01", name: "Drone Survey", boxes: ["m01"], goal: "Help the pilot launch the drone so it lifts off the mat and maps the rainforest.",
+    score: [["Drone is no longer touching the mat", "20"], ["Bonus: the LiDAR map is completely flipped over, with the scan marker at least partly in the survey area", "+10"]] },
+  { id: "02", name: "Exploding Seeds", boxes: ["m02"], goal: "Release the seeds from the seed pod so they fly off the stalk to new ground.",
+    score: [["Each seed no longer touching the stalk", "10 each"]] },
+  { id: "03", name: "Flip the Rock", boxes: ["m03"], goal: "Flip the rock to see what lives underneath, then put it back the way you found it.",
+    score: [["The research flag is down", "20"], ["Bonus: the rock is back in its starting position", "+10"]] },
+  { id: "04", name: "Lucky Leaves", boxes: ["m04"], goal: "Take the leaves out of the nest without disturbing the katydid hiding there.",
+    score: [["One leaf completely removed, not touching the nest", "10"], ["Bonus: the second leaf removed too, with the katydid still in its starting position", "+20"]],
+    note: "If the katydid ends up even partly outside the leaf habitat (the nest and the marked area around it), this mission scores 0." },
+  { id: "05", name: "Reaching Roots", boxes: ["m05"], goal: "Push the plant's root out across the forest boundary.",
+    score: [["Root partly extended", "10"], ["or root completely extended", "20"]], note: "Only one of these can score." },
+  { id: "06", name: "Leafcutter Frenzy", boxes: ["m0607"], goal: "Guide the ant back to its nest without spilling the leaf fragments it carries.",
+    score: [["Ant touching the nest, with leaf fragments inside the nest", "10 per fragment"]] },
+  { id: "07", name: "Humongous Fungus", boxes: ["m0607"], goal: "Stretch the mycelium (the fungus network) out all the way.",
+    score: [["Mycelium completely extended", "20"], ["Bonus: connects with the other team's fully extended plant root", "+10"]],
+    note: "The bonus needs an opposing team, so it can't be earned in a remote match." },
+  { id: "08", name: "Tangled", boxes: ["m0809"], goal: "Untangle the vine from the tree so it drops down to the mat.",
+    score: [["The vine is touching the mat", "30"]] },
+  { id: "09", name: "Research Platform", boxes: ["m0809"], goal: "Help the researchers: raise the platform, set up the camera trap and get the seed off the tree.",
+    score: [["Research platform raised", "10"], ["Camera trap deployed", "10"], ["Seed no longer touching the tree", "10"]] },
+  { id: "10", name: "Fragile Microhabitats", boxes: ["m10a", "m10b"], avoid: true,
+    goal: "Drive past without moving the spider and snail habitats. Keep the robot away from both boxes marked 10!",
+    score: [["Spider habitat in its starting position", "10"], ["Snail habitat in its starting position", "10"]] },
+  { id: "11", name: "Window to the Past", boxes: ["m11"], goal: "Open the root window by lowering the root cover onto the mat.",
+    score: [["Root cover down, touching the mat", "20"]] },
+  { id: "12", name: "Forest Elder", boxes: ["m12"], goal: "Hold up the old, bending tree: raise the cane and put the support tie around the post.",
+    score: [["Cane completely raised, touching the tree", "20"], ["Support tie around the post", "10"]] },
+  { id: "13", name: "Keystone Species", boxes: ["mine", "farm", "city"], dock: true,
+    goal: "Build your own keystone species from the bag 20 bricks and deliver it to the restoration platform.",
+    score: [["Your keystone species is on the restoration platform and the young trees are raised", "30"]],
+    note: "Your keystone species counts as equipment and is checked at inspection." },
+  { id: "14", name: "Seeds of Renewal", boxes: ["mine", "farm", "city"], dock: true,
+    goal: "Put the seeds your team collected into the replantation station.",
+    score: [["Each seed inside the replantation station", "5 each"], ["Bonus: each of those seeds also touching the mat", "+5 each"]] },
+  { id: "15", name: "Biocentric Architecture", boxes: ["mine", "farm", "city"], dock: true,
+    goal: "Change the building to help nature: raise the nesting canopy, push the garden skylight in and open the compost hatch.",
+    score: [["Nesting canopy raised", "10"], ["Garden skylight completely in", "10"], ["Compost hatch completely open, touching the mat", "10"],
+      ["Bonus: the job this dock needs most is done (mine: nesting canopy, city: garden skylight, farm: compost hatch)", "+10"]],
+    note: "Only one bonus." },
+];
 
 const EXAMPLES = {
   bioglow: { mat: "bioglow", make: bioglowStarter, config: BIOGLOW_ROBOT, guide: BIOGLOW_GUIDE,
-    hint: "BIOGLOW starter: drives 62 cm out of the red launch area to mission box 13 and back. Change the numbers, or drop in your own .llsp3 project." },
+    hint: "BIOGLOW starter: drives 62 cm out of the red launch area to M01 Drone Survey and back. Change the numbers, or drop in your own .llsp3 project." },
   camp3stop: { mat: "camp3stop", make: () => camp3Program("Camp 3: Stop at the line", false), config: CAMP3_ROBOT, guide: CAMP3_GUIDE,
     hint: "Learning camp 3: drive forward and stop on the black line using reflected light." },
   camp3follow: { mat: "camp3follow", make: () => camp3Program("Camp 3: Follow the line", true), config: CAMP3_ROBOT, guide: CAMP3_GUIDE,
@@ -547,16 +589,26 @@ function drawFllLabels(mat) {
   for (let r = 0; r * ROW_H < mat.h; r++) ctx.fillText(String(r + 1), 4, Y(r * ROW_H + 6));   // low in each row, clear of the box numbers
 }
 function drawSpots(mat) {
+  const sel = MISSIONS.find(m => m.id === selectedMission);
   for (const s of mat.spots) {
-    const done = checks.reached.has(s.n);
-    ctx.fillStyle = done ? "rgba(31,157,107,.22)" : "rgba(255,201,23,.12)";
+    const hit = checks.reached.has(s.id), bad = hit && s.avoid, good = hit && !s.avoid;
+    const color = bad ? "#c8412f" : good ? "#1f9d6b" : s.avoid ? "#1f6fe0" : "#d19b00";
+    ctx.fillStyle = bad ? "rgba(200,65,47,.22)" : good ? "rgba(31,157,107,.22)" : s.avoid ? "rgba(31,111,224,.10)" : "rgba(255,201,23,.12)";
     ctx.fillRect(X(s.x), Y(s.y + s.h), s.w * scale, s.h * scale);
-    ctx.strokeStyle = done ? "#1f9d6b" : "#d19b00"; ctx.lineWidth = done ? 2 : 1.5; ctx.setLineDash(done ? [] : [5, 3]);
+    ctx.strokeStyle = color; ctx.lineWidth = hit ? 2 : 1.5; ctx.setLineDash(hit ? [] : [5, 3]);
     ctx.strokeRect(X(s.x), Y(s.y + s.h), s.w * scale, s.h * scale); ctx.setLineDash([]);
-    const r = Math.max(8, 1.9 * scale), cx = X(s.x) + r * 0.2, cy = Y(s.y + s.h) + r * 0.2;
-    ctx.fillStyle = done ? "#1f9d6b" : "#d19b00"; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.fill();
-    ctx.fillStyle = "#fff"; ctx.font = `700 ${r * 1.1}px Inter, system-ui, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.fillText(done ? "✓" : String(s.n), cx, cy + 0.5);
+    if (sel?.boxes.includes(s.id)) {   // the mission picked in the list
+      ctx.strokeStyle = "#7b3fc4"; ctx.lineWidth = 3;
+      ctx.strokeRect(X(s.x) - 4, Y(s.y + s.h) - 4, s.w * scale + 8, s.h * scale + 8);
+    }
+    // badge with the mission number(s)
+    const text = good ? "✓ " + s.label : bad ? "✗ " + s.label : s.label;
+    const fs = Math.max(10, 1.9 * scale);
+    ctx.font = `700 ${fs}px Inter, system-ui, sans-serif`;
+    const bw = ctx.measureText(text).width + fs * 0.9, bh = fs * 1.5;
+    const bx = Math.max(2, Math.min(X(mat.w) - bw - 2, X(s.x) - 3)), by = Math.max(2, Y(s.y + s.h) - bh * 0.6);
+    ctx.fillStyle = color; rr(bx, by, bw, bh, bh / 2); ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(text, bx + bw / 2, by + bh / 2 + 0.5);
   }
 }
 // Drag on an empty part of the mat to measure: distance in cm and inches, and the direction.
@@ -779,72 +831,106 @@ function playBeep(ev) {
   o.connect(g).connect(audio.destination); o.start(); o.stop(audio.currentTime + ev.duration / 1000);
 }
 
-// ------------------------------------------------------------------ mission checks (mats with spots)
-// While a program runs, each spot remembers how close the robot got. Touching it (any part of the
+// ------------------------------------------------------------------ missions and checks (mats with spots)
+// While a program runs, each box remembers how close the robot got. Touching it (any part of the
 // robot's round footprint inside the box) counts as reached.
-const ROBOT_REACH = 9;
-const checks = { reached: new Set(), best: new Map(), at: new Map(), t0: 0 };
-const missionNames = JSON.parse(localStorage.getItem("bioglow-missions") || "{}");
+const ROBOT_REACH = 9, MATCH_SECONDS = 150;
+const checks = { reached: new Set(), best: new Map(), at: new Map(), t0: 0, end: null };
+let selectedMission = null;
 function gapTo(s) {
   const nx = Math.max(s.x, Math.min(world.x, s.x + s.w)), ny = Math.max(s.y, Math.min(world.y, s.y + s.h));
   return Math.hypot(world.x - nx, world.y - ny) - ROBOT_REACH;
 }
-function resetChecks() { checks.reached.clear(); checks.best.clear(); checks.at.clear(); checks.t0 = now(); }
+function resetChecks() { checks.reached.clear(); checks.best.clear(); checks.at.clear(); checks.t0 = now(); checks.end = null; }
 function updateChecks() {
   const spots = world.mat.spots;
   if (!spots || !runner.running) return;
   for (const s of spots) {
     const g = gapTo(s);
-    if (!checks.best.has(s.n) || g < checks.best.get(s.n)) checks.best.set(s.n, g);
-    if (g <= 0 && !checks.reached.has(s.n)) {
-      checks.reached.add(s.n); checks.at.set(s.n, now() - checks.t0);
-      world.events.push({ type: "notice", text: `Reached box ${s.n}${missionNames[s.n] ? ` (${missionNames[s.n]})` : ""}` });
+    if (!checks.best.has(s.id) || g < checks.best.get(s.id)) checks.best.set(s.id, g);
+    if (g <= 0 && !checks.reached.has(s.id)) {
+      checks.reached.add(s.id); checks.at.set(s.id, now() - checks.t0);
+      world.events.push({ type: "notice", text: s.avoid ? `⚠ Touched the ${s.title}: M10 loses those points` : `Reached ${s.title}` });
     }
   }
 }
-const spotLabel = s => `${s.n}${missionNames[s.n] ? " · " + missionNames[s.n] : ""}`;
+const spotById = id => world.mat.spots?.find(s => s.id === id);
+const inches = cm => `${cm.toFixed(1)} cm (${(cm / 2.54).toFixed(1)} in)`;
+// One line of status for a mission, and whether it's done (true), failed (false) or open (null).
+function missionStatus(m) {
+  const spots = m.boxes.map(spotById).filter(Boolean);
+  const tried = spots.some(s => checks.best.has(s.id));
+  if (m.avoid) {
+    const hit = spots.filter(s => checks.reached.has(s.id));
+    if (hit.length) return [`✗ touched ${hit.map(s => s.title.replace("M10 ", "")).join(" and ")}`, false];
+    if (!tried) return ["keep the robot away from both 10 boxes", null];
+    return [`✓ not touched (closest ${inches(Math.min(...spots.map(s => checks.best.get(s.id))))})`, true];
+  }
+  if (m.dock) {
+    const parts = spots.map(s => {
+      const dock = s.label[0] + s.label.slice(1).toLowerCase();
+      return checks.reached.has(s.id) ? `${dock} ✓` : checks.best.has(s.id) ? `${dock} ${checks.best.get(s.id).toFixed(0)} cm` : `${dock} –`;
+    });
+    return [parts.join(" · "), spots.some(s => checks.reached.has(s.id)) ? true : null];
+  }
+  const hit = spots.find(s => checks.reached.has(s.id));
+  if (hit) return [`✓ reached at ${checks.at.get(hit.id).toFixed(1)} s`, true];
+  if (tried) return [`closest ${inches(Math.min(...spots.map(s => checks.best.get(s.id))))}`, null];
+  return ["not tried yet", null];
+}
 function buildChecks() {
-  const spots = world.mat.spots, card = $("#checksCard");
-  card.hidden = !spots;
+  const spots = world.mat.spots;
+  $("#checksCard").hidden = !spots;
   resetChecks();
   if (!spots) return;
   const box = $("#checks"); box.textContent = "";
-  for (const s of spots) {
-    const row = document.createElement("li");
-    const num = document.createElement("span"); num.className = "num"; num.textContent = s.n;
-    const sel = document.createElement("select"); sel.setAttribute("aria-label", `Mission at box ${s.n}`);
-    sel.add(new Option(`Box ${s.n} (${fllCell(s.x + s.w / 2, s.y + s.h / 2)})`, ""));
-    MISSIONS.forEach(m => sel.add(new Option(m, m)));
-    sel.value = missionNames[s.n] || "";
-    sel.onchange = () => {
-      if (sel.value) missionNames[s.n] = sel.value; else delete missionNames[s.n];
-      localStorage.setItem("bioglow-missions", JSON.stringify(missionNames));
+  for (const m of MISSIONS) {
+    const li = document.createElement("li"); li.className = "mission"; li.id = "mis" + m.id;
+    li.tabIndex = 0; li.setAttribute("role", "button"); li.setAttribute("aria-pressed", "false");
+    li.setAttribute("aria-label", `Mission ${m.id} ${m.name}: show it on the mat`);
+    const where = m.dock ? "on a dock: mine, farm or city" : m.boxes.map(id => { const s = spotById(id); return "square " + fllCell(s.x + s.w / 2, s.y + s.h / 2); }).join(" and ");
+    li.innerHTML = `<div class="mhead"><span class="num${m.avoid ? " avoid" : ""}">${m.id}</span><b class="mname"></b><span class="where"></span></div>
+      <p class="goal"></p><ul class="score"></ul><p class="note" hidden></p><div class="st"></div>`;
+    li.querySelector(".mname").textContent = m.name;
+    li.querySelector(".where").textContent = where;
+    li.querySelector(".goal").textContent = m.goal;
+    for (const [what, pts] of m.score) {
+      const row = document.createElement("li"), w = document.createElement("span"), p = document.createElement("b");
+      w.textContent = what; p.textContent = pts; row.append(w, p); li.querySelector(".score").appendChild(row);
+    }
+    if (m.note) { const n = li.querySelector(".note"); n.hidden = false; n.textContent = m.note; }
+    const pick = () => {
+      selectedMission = selectedMission === m.id ? null : m.id;
+      for (const el of box.children) el.setAttribute("aria-pressed", String(el.id === "mis" + selectedMission));
+      if (selectedMission) $("#mat").scrollIntoView({ behavior: "smooth", block: "nearest" });
     };
-    const st = document.createElement("span"); st.className = "st"; st.id = "chk" + s.n;
-    row.append(num, sel, st); box.appendChild(row);
+    li.onclick = pick;
+    li.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } };
+    box.appendChild(li);
   }
 }
 function showChecks() {
-  const spots = world.mat.spots;
-  if (!spots) return;
-  for (const s of spots) {
-    const el = $("#chk" + s.n), row = el.parentElement;
-    let text;
-    if (checks.reached.has(s.n)) text = `✓ reached at ${checks.at.get(s.n).toFixed(1)} s`;
-    else if (checks.best.has(s.n)) { const g = checks.best.get(s.n); text = `closest ${g.toFixed(1)} cm (${(g / 2.54).toFixed(1)} in)`; }
-    else text = "not tried yet";
-    if (el.textContent !== text) el.textContent = text;
-    row.classList.toggle("ok", checks.reached.has(s.n));
+  if (!world.mat.spots) return;
+  let done = 0;
+  for (const m of MISSIONS) {
+    const li = $("#mis" + m.id), [text, ok] = missionStatus(m), st = li.querySelector(".st");
+    if (st.textContent !== text) st.textContent = text;
+    li.classList.toggle("ok", ok === true); li.classList.toggle("bad", ok === false);
+    if (ok === true && !m.avoid) done++;
   }
-  const n = checks.reached.size, sum = `${n} of ${spots.length} boxes reached`;
+  const t = runner.running && runner.threads.length ? now() - checks.t0 : checks.end;
+  const clock = t == null ? "" : ` · run time ${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")} of 2:30${t > MATCH_SECONDS ? " (too long!)" : ""}`;
+  const sum = `${done} of ${MISSIONS.filter(m => !m.avoid).length} missions reached${clock}`;
   if ($("#checkSum").textContent !== sum) $("#checkSum").textContent = sum;
 }
 function finishNote() {
   const h = ((world.heading % 360) + 360) % 360;
-  addAction(`Robot finished at x ${world.x.toFixed(1)} cm, y ${world.y.toFixed(1)} cm (${fllCell(world.x, world.y)}), heading ${h.toFixed(0)}°`, true);
+  checks.end = now() - checks.t0;
+  addAction(`Robot finished at x ${world.x.toFixed(1)} cm, y ${world.y.toFixed(1)} cm (${fllCell(world.x, world.y)}), heading ${h.toFixed(0)}°, after ${checks.end.toFixed(1)} s`, true);
   if (world.mat.spots) {
-    const inside = world.mat.spots.filter(s => gapTo(s) <= 0).map(spotLabel);
-    addAction(inside.length ? `Stopped touching box ${inside.join(", ")}` : `Boxes reached: ${[...checks.reached].join(", ") || "none"}`, true);
+    const inside = world.mat.spots.filter(s => gapTo(s) <= 0).map(s => s.title);
+    const reached = world.mat.spots.filter(s => checks.reached.has(s.id) && !s.avoid).map(s => s.title);
+    addAction(inside.length ? `Stopped at ${inside.join(", ")}` : `Missions reached: ${reached.join(", ") || "none"}`, true);
   }
 }
 

@@ -140,15 +140,34 @@ select { border: 1px solid var(--line); background: var(--panel); border-radius:
 .tabs button[aria-selected="true"] { background: var(--accent); color: var(--accent-ink); }
 .tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-/* mission checks */
-.checks { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 6px; }
-.checks li { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); min-width: 0; }
-.checks li.ok { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 12%, var(--panel)); }
-.checks .num { width: 22px; height: 22px; border-radius: 50%; background: #d19b00; color: #fff; font: 700 12px var(--f-display); display: grid; place-items: center; flex: none; }
-.checks li.ok .num { background: var(--ok); }
-.checks select { flex: 1 1 auto; min-width: 0; padding: 3px 4px; font-size: 13px; }
-.checks .st { font: 12px var(--f-mono); color: var(--muted); flex: none; font-variant-numeric: tabular-nums; }
-.checks li.ok .st { color: var(--ok); }
+/* missions */
+.checks { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 8px; }
+.mission { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px;
+  background: var(--panel-2); min-width: 0; cursor: pointer; }
+.mission:hover { border-color: var(--muted); }
+.mission:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.mission[aria-pressed="true"] { border-color: #7b3fc4; box-shadow: 0 0 0 2px #7b3fc4; }
+.mission.ok { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 10%, var(--panel)); }
+.mission.bad { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 10%, var(--panel)); }
+.mhead { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.mhead .num { min-width: 28px; height: 22px; padding: 0 6px; border-radius: 11px; background: #d19b00; color: #fff;
+  font: 700 12px var(--f-display); display: grid; place-items: center; flex: none; }
+.mhead .num.avoid { background: #1f6fe0; }
+.mission.ok .num { background: var(--ok); }
+.mission.bad .num { background: var(--bad); }
+.mname { font: 700 15px var(--f-display); flex: 1; min-width: 0; }
+.where { font-size: 12px; color: var(--muted); flex: none; }
+.goal { margin: 0; }
+.score { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; font-size: 13px; }
+.score li { display: flex; justify-content: space-between; gap: 12px; border-top: 1px dashed var(--line); padding-top: 3px; }
+.score b { flex: none; font-variant-numeric: tabular-nums; }
+.mission .note { margin: 0; font-size: 12px; color: var(--muted); }
+.mission .st { font: 12px var(--f-mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+.mission.ok .st { color: var(--ok); }
+.mission.bad .st { color: var(--bad); }
+.extras { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; margin-top: 10px; font-size: 13px; }
+.extras > div { padding: 8px 10px; border-radius: 8px; background: color-mix(in srgb, var(--accent) 14%, var(--panel)); }
+.extras b { display: block; font-family: var(--f-display); }
 
 footer { padding: 0 max(16px, env(safe-area-inset-right, 0px)) 24px max(16px, env(safe-area-inset-left, 0px)); color: var(--muted); font-size: 13px; max-width: 90ch; }
 @media (prefers-reduced-motion: reduce) { .dot { animation: none !important; } .blk { transition: none; } .blk.running { transform: none; } }
@@ -217,9 +236,16 @@ footer { padding: 0 max(16px, env(safe-area-inset-right, 0px)) 24px max(16px, en
       <pre class="pysrc" id="pysrc" hidden></pre>
     </section>
     <section class="card" id="checksCard" hidden>
-      <div class="toolbar"><h2>Mission checks</h2><span class="spacer"></span><span class="hint" id="checkSum"></span></div>
-      <p class="hint">Run your program: each numbered box on the mat turns green when the robot touches it. Pick which mission each box is; your choices are saved in this browser.</p>
+      <div class="toolbar"><h2>Missions</h2><span class="spacer"></span><span class="hint" id="checkSum"></span></div>
+      <p class="hint">Each mission's goal and points. Click a mission to light up its box on the mat. When you run a program, each mission shows how close the robot got.</p>
       <ol class="checks" id="checks"></ol>
+      <div class="extras">
+        <div><b>Equipment inspection · 20</b> Your robot and all your equipment fit in one launch area and under 12 in (305 mm) tall.</div>
+        <div><b>Precision tokens · up to 50</b> You start with 6. Each time you touch the robot outside home you lose one.
+          Tokens left: 1 = 10, 2 = 15, 3 = 25, 4 = 35, 5 or 6 = 50.</div>
+        <div><b>Match · 2 min 30 s</b> Points count only if the goal is still met when the match ends.
+          Exact wording: <a href="https://firstinspires.blob.core.windows.net/fll/challenge/2026-27/fll-challenge-bioglow-rgr.pdf" target="_blank" rel="noopener">Robot Game Rulebook</a>.</div>
+      </div>
     </section>
     <section class="card guide" id="guideCard" hidden>
       <div class="toolbar"><h2 id="guideTitle">Camp guide</h2></div>
@@ -262,6 +288,6 @@ footer { padding: 0 max(16px, env(safe-area-inset-right, 0px)) 24px max(16px, en
 </footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script type="module" src="app.js?v=5"></script>
+<script type="module" src="app.js?v=6"></script>
 </body>
 </html>

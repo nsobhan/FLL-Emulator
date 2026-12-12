@@ -44,9 +44,12 @@ diagram as the mat. Kids write their program in the SPIKE app, drop the `.llsp3`
 before trying it on the real table.
 
 - Start in the red or the blue launch area (pick it in the mat menu).
-- Each of the 15 mission models has a numbered box. A box turns green when the robot touches it, and
-  **Mission checks** shows how close the robot got to every box. Kids pick which mission each box is; the
-  choice is saved in the browser.
+- The **Missions** list shows all 15 missions with their goal and points (from the 2026-27 Robot Game
+  Rulebook), plus equipment inspection and precision tokens. Click a mission to light up its box on the mat.
+- Each mission model has a box with its mission number, matched to the rulebook's field map. A box turns
+  green when the robot touches it, and each mission shows how close the robot got and the run time against
+  the 2:30 match. The two M10 habitats turn red if the robot touches them. Missions 13–15 share the three
+  docks (mine, farm, city).
 - Drag on an empty part of the mat to measure a distance (cm and inches) and a heading.
 - The readout shows the robot's position in cm and inches from the left and bottom walls, and its grid
   square (A–J, 1–6, as on the wireframe sheet).

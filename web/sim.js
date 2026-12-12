@@ -55,22 +55,34 @@ function smooth(points, rounds = 3) {
 
 // FIRST LEGO League Challenge 2026-27 BIOGLOW table at real size: 78 × 45 inches (198.1 × 114.3 cm).
 // The background is the official wireframe diagram. Its three thick black lines are real lines for the
-// color sensor. Each mission model gets a check spot (centre and size in cm, measured from the diagram);
-// the models themselves are only drawn, so the robot drives over them and the distance sensor can't see them.
+// color sensor. Each mission model gets a check box (centre and size in cm, measured from the diagram and
+// matched to the mission numbers on the Robot Game Rulebook's field map). The models themselves are only
+// drawn, so the robot drives over them and the distance sensor can't see them.
+// avoid: a box the robot should keep away from (M10 scores only if the habitats aren't moved).
 export const BIOGLOW_W = 78 * 2.54, BIOGLOW_H = 45 * 2.54;
 const BIOGLOW_SPOTS = [
-  [12.1, 102.2, 13, 13.2], [40.1, 108.6, 4.1, 7.9], [57.3, 106.1, 15.2, 12.8], [74.2, 105, 4, 4.6],
-  [152.3, 106.8, 15.5, 11.5], [186.8, 103.4, 14.7, 14.8], [8.6, 65.9, 12.8, 6.5], [63.1, 54.1, 6.8, 6.9],
-  [100.1, 65.1, 11, 18.5], [139.3, 59.5, 11, 11.1], [191.8, 75.8, 6.4, 6.5], [191.7, 54.7, 2.5, 6.1],
-  [104, 22.8, 10.1, 9.6], [114, 5.8, 6.5, 6.5], [126.7, 9.3, 8.8, 13.8],
-].map(([cx, cy, w, h], i) => {
+  ["m01", "01", "M01 Drone Survey", 104, 22.8, 10.1, 9.6],
+  ["m02", "02", "M02 Exploding Seeds", 63.1, 54.1, 6.8, 6.9],
+  ["m03", "03", "M03 Flip the Rock", 8.6, 65.9, 12.8, 6.5],
+  ["m04", "04", "M04 Lucky Leaves", 12.1, 102.2, 13, 13.2],
+  ["m05", "05", "M05 Reaching Roots", 40.1, 108.6, 4.1, 7.9],
+  ["m0607", "06 07", "M06 Leafcutter Frenzy and M07 Humongous Fungus", 152.3, 106.8, 15.5, 11.5],
+  ["m0809", "08 09", "M08 Tangled and M09 Research Platform", 57.3, 106.1, 15.2, 12.8],
+  ["m10a", "10", "M10 habitat (top)", 74.2, 105, 4, 4.6, true],
+  ["m10b", "10", "M10 habitat (middle)", 103, 72.3, 4.7, 3.7, true],
+  ["m11", "11", "M11 Window to the Past", 139.3, 59.5, 11, 11.1],
+  ["m12", "12", "M12 Forest Elder", 191.8, 75.8, 6.4, 6.5],
+  ["mine", "MINE", "Mine dock (M13–M15)", 186.8, 103.4, 14.7, 14.8],
+  ["farm", "FARM", "Farm dock (M13–M15)", 99, 61.9, 8.9, 13.4],
+  ["city", "CITY", "City dock (M13–M15)", 126.7, 9.3, 8.8, 13.8],
+].map(([id, label, title, cx, cy, w, h, avoid]) => {
   w = Math.max(6, w + 2); h = Math.max(6, h + 2);   // 1 cm of slack around each model
-  return { n: i + 1, x: cx - w / 2, y: cy - h / 2, w, h };
+  return { id, label, title, x: cx - w / 2, y: cy - h / 2, w, h, avoid: !!avoid };
 });
 function bioglowMat(name, start) {
   return {
     name, w: BIOGLOW_W, h: BIOGLOW_H, start, image: "bioglow-mat.png", fllGrid: true, spots: BIOGLOW_SPOTS,
-    hint: "Real-size BIOGLOW table (78 × 45 in). Numbered boxes are the mission models: drive into one and it turns green. Drag on an empty part of the mat to measure.",
+    hint: "Real-size BIOGLOW table (78 × 45 in). Each box is a mission model (01–15): drive into it and it turns green. Keep away from the two 10s. Drag on an empty part of the mat to measure.",
     shapes: [
       { kind: "line", color: "black", width: 2.3, points: [[46.8, 81.8], [50.8, 89.2], [74.3, 89.2]] },
       { kind: "line", color: "black", width: 2.3, points: [[133, 96.8], [141.9, 88], [165.8, 88]] },
